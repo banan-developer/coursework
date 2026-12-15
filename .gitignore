@@ -1,4 +1,9 @@
-start.bat
-go.mod
-go.sum
 info.log
+.env
+.env.*
+!.env.example
+!.env.lab.example
+.cache/
+server-lab.exe
+desktop/node_modules/
+desktop/dist/

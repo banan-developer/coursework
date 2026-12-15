@@ -1,0 +1,30 @@
+{
+  "name": "messenger-lab-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Оконная оболочка учебного мессенджера",
+  "author": "Messenger Lab",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check main.cjs",
+    "pack": "electron-builder --win dir --x64",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "ru.messenger.lab",
+    "productName": "Messenger Lab",
+    "directories": { "output": "dist" },
+    "files": ["main.cjs", "package.json"],
+    "artifactName": "Messenger-Lab-${version}-${arch}.${ext}",
+    "win": {
+      "target": ["portable"],
+      "signAndEditExecutable": false
+    },
+    "portable": { "requestExecutionLevel": "user" }
+  }
+}

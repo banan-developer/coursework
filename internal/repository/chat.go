@@ -52,7 +52,7 @@ func (r *ChatRepo) IsCreator(chatID, userID int) (bool, error) {
 
 func (r *ChatRepo) AreFriends(userID, friendID int) (bool, error) {
 	var value int
-	err := r.db.QueryRow(`SELECT 1 FROM friends WHERE users_id = ? AND friend_id = ? AND status = 'accepted' LIMIT 1`, userID, friendID).Scan(&value)
+	err := r.db.QueryRow(`SELECT 1 FROM friends WHERE users_id = ? AND friend_user_id = ? AND status = 'accepted' LIMIT 1`, userID, friendID).Scan(&value)
 	if err == sql.ErrNoRows {
 		return false, nil
 	}
@@ -61,6 +61,9 @@ func (r *ChatRepo) AreFriends(userID, friendID int) (bool, error) {
 
 // CreateGroupChat — создать группу
 func (r *ChatRepo) CreateGroupChat(title, avatarURL string, userIDs []int) (int, error) {
+	if len(userIDs) < 2 || len(userIDs) > 50 {
+		return 0, fmt.Errorf("group must contain from 2 to 50 members")
+	}
 	tx, err := r.db.Begin()
 	if err != nil {
 		return 0, err
@@ -73,12 +76,12 @@ func (r *ChatRepo) CreateGroupChat(title, avatarURL string, userIDs []int) (int,
 	if err != nil {
 		return 0, err
 	}
-	chatID64, _ := result.LastInsertId()
+	chatID64, err := result.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
 	chatID := int(chatID64)
 
-	if len(userIDs) == 0 || len(userIDs) > 50 {
-		return 0, fmt.Errorf("group must contain from 1 to 50 members")
-	}
 	for _, userID := range userIDs {
 		_, err = tx.Exec(`
 			INSERT INTO users_has_chats (chats_id, users_id) VALUES (?, ?)
@@ -88,7 +91,9 @@ func (r *ChatRepo) CreateGroupChat(title, avatarURL string, userIDs []int) (int,
 		}
 	}
 
-	tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
 	return chatID, nil
 }
 
@@ -105,13 +110,15 @@ func (r *ChatRepo) GetGroupMembers(chatID int) ([]domain.User, error) {
 	}
 	defer rows.Close()
 
-	var users []domain.User
+	users := make([]domain.User, 0)
 	for rows.Next() {
 		var user domain.User
-		rows.Scan(&user.ID, &user.Name, &user.Avatar, &user.Group)
+		if err := rows.Scan(&user.ID, &user.Name, &user.Avatar, &user.Group); err != nil {
+			return nil, err
+		}
 		users = append(users, user)
 	}
-	return users, nil
+	return users, rows.Err()
 }
 
 // AddMemberToGroup — добавить участника

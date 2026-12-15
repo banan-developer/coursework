@@ -15,7 +15,7 @@ func NewMessageService(repo *repository.MessageRepo) *MessageService {
 }
 
 func (s *MessageService) GetOrCreateChat(user1ID, user2ID int) (int, error) {
-	if user1ID <= 0 || user2ID <= 0 {
+	if user1ID <= 0 || user2ID <= 0 || user1ID == user2ID {
 		return 0, errors.New("invalid user ids")
 	}
 	return s.repo.GetOrCreateChat(user1ID, user2ID)
@@ -60,7 +60,9 @@ func (s *MessageService) DeleteMessage(msgID int) error {
 	return s.repo.DeleteMessage(msgID)
 }
 
-func (s *MessageService) GetChatsForUser(userID int) ([]map[string]interface{}, error) { return s.repo.GetChatsForUser(userID) }
+func (s *MessageService) GetChatsForUser(userID int) ([]map[string]interface{}, error) {
+	return s.repo.GetChatsForUser(userID)
+}
 
 func (s *MessageService) IsChatParticipant(chatID, userID int) (bool, error) {
 	return s.repo.IsChatParticipant(chatID, userID)

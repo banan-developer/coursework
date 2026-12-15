@@ -1,0 +1,66 @@
+erDiagram
+    users {
+        int id PK "Код пользователя"
+        string login UK "Логин"
+        string password  "Хеш пароля"
+        string name  "Имя"
+        string about  "Описание"
+        string sex  "Пол"
+        string role  "Учебный статус"
+        string group_name  "Учебная группа"
+        string avatar_url  "Аватар *"
+        string access_role  "Права user / admin *"
+    }
+    friends {
+        int friend_id PK "Код записи дружбы"
+        int users_id FK "Инициатор"
+        string status  "Статус"
+        int friend_user_id FK "Адресат"
+    }
+    chats {
+        int id PK "Код чата"
+        string title  "Название"
+        boolean is_group  "Групповой чат"
+        datetime created_at  "Дата создания"
+        string avatar_url  "Аватар *"
+        int created_by FK "Владелец *"
+    }
+    users_has_chats {
+        int users_id PK,FK "Участник"
+        int chats_id PK,FK "Чат"
+    }
+    wall {
+        int idwall PK "Код записи"
+        string title  "Заголовок"
+        string text  "Текст"
+        int users_id FK "Автор"
+        string img_scr  "Изображение"
+        datetime created_at  "Дата создания"
+    }
+    messeges {
+        int id PK "Код сообщения"
+        string text  "Текст"
+        datetime created_at  "Дата создания"
+        int from_id FK "Автор"
+        int chats_id FK "Чат"
+        string attachment_url  "Вложение"
+        string attachment_name  "Имя файла *"
+        string attachment_type  "Тип файла *"
+        int attachment_size  "Размер файла *"
+    }
+    interactions {
+        int message_id PK,FK "Сообщение A"
+        int wall_id PK,FK "Запись стены D"
+        int friend_id PK,FK "Запись дружбы E"
+    }
+    users ||--o{ friends : initiates
+    users ||--o{ friends : receives
+    users ||--o{ chats : owns
+    users ||--o{ users_has_chats : participates
+    chats ||--o{ users_has_chats : includes
+    users ||--o{ wall : writes
+    users ||--o{ messeges : sends
+    chats ||--o{ messeges : contains
+    messeges ||--o{ interactions : A
+    wall ||--o{ interactions : D
+    friends ||--o{ interactions : E

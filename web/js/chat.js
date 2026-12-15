@@ -90,7 +90,7 @@ const App3 = {
             const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
             const wsHost = window.location.host
             const target = this.chatID ? `chat_id=${this.chatID}` : `id=${this.friendID}`
-            this.socket = new WebSocket(`${wsProtocol}//${wsHost}/ws?${target}&user_id=${this.currentUserID}`)
+            this.socket = new WebSocket(`${wsProtocol}//${wsHost}/ws?${target}`)
 
             this.socket.onopen = () => {
                 console.log("ws подключен")
@@ -205,7 +205,6 @@ const App3 = {
 				id: message.id,
 				text: message.text || '',
 				from_id: message.from_id,
-				to_id: message.to_id || 0,
 				chat_id: message.chat_id || 0,
 				created_at: message.created_at,
 				attachment_url: message.attachment_url || '',
@@ -269,7 +268,7 @@ const App3 = {
         async GetAllMessage() {
             try {
                 const target = this.chatID ? `chat_id=${this.chatID}` : `id=${this.friendID}`
-                const res = await fetch(`/api/messages?${target}&user_id=${this.currentUserID}`)
+                const res = await fetch(`/api/messages?${target}`)
                 if (!res.ok) throw new Error("Ошибка получения сообщений")
                 const data = await res.json()
                 this.messanges = data

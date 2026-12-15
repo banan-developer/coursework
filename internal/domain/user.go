@@ -4,14 +4,16 @@ package domain
 // Превращается в JSON при запросе собственного профиля (GET /api/profile) или при его обновлении (PUT /api/profile).
 type User struct {
 	// ID уникальный идентификатор пользователя.
-	ID       int    `json:"id"`
-	Name     string `json:"name"`
-	About    string `json:"about"`
-	Login    string `json:"login"`
-	Password string `json:"password"`
-	Avatar   string `json:"avatar"`
-	Sex      string `json:"sex"`
-	Group    string `json:"group"`
+	ID         int    `json:"id"`
+	Name       string `json:"name"`
+	About      string `json:"about"`
+	Login      string `json:"login"`
+	Password   string `json:"-"`
+	Avatar     string `json:"avatar"`
+	Sex        string `json:"sex"`
+	Group      string `json:"group"`
+	Role       string `json:"role"`
+	AccessRole string `json:"access_role"`
 }
 
 type UserResponse struct {

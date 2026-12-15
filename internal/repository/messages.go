@@ -16,19 +16,29 @@ func NewMessageRepo(db *sql.DB) *MessageRepo {
 
 // GetOrCreateChat — найти или создать личный чат
 func (r *MessageRepo) GetOrCreateChat(user1ID, user2ID int) (int, error) {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	// HTTP history and WebSocket can open the same new dialog simultaneously.
+	if err := lockUserPair(tx, user1ID, user2ID); err != nil {
+		return 0, err
+	}
 	var chatID int
 
 	// Ищем существующий чат
-	err := r.db.QueryRow(`
+	err = tx.QueryRow(`
 		SELECT c.id 
 		FROM chats c
 		JOIN users_has_chats uhc1 ON c.id = uhc1.chats_id AND uhc1.users_id = ?
 		JOIN users_has_chats uhc2 ON c.id = uhc2.chats_id AND uhc2.users_id = ?
 		WHERE c.is_group = 0
+		ORDER BY c.id LIMIT 1
 	`, user1ID, user2ID).Scan(&chatID)
 
 	if err == nil {
-		return chatID, nil
+		return chatID, tx.Commit()
 	}
 
 	if err != sql.ErrNoRows {
@@ -37,12 +47,6 @@ func (r *MessageRepo) GetOrCreateChat(user1ID, user2ID int) (int, error) {
 	}
 
 	// Создаём чат
-	tx, err := r.db.Begin()
-	if err != nil {
-		return 0, err
-	}
-	defer tx.Rollback()
-
 	res, err := tx.Exec("INSERT INTO chats (is_group, created_by) VALUES (0, ?)", user1ID)
 	if err != nil {
 		return 0, err
@@ -112,10 +116,10 @@ func (r *MessageRepo) GetChatsForUser(userID int) ([]map[string]interface{}, err
 func (r *MessageRepo) SaveMessage(msg *domain.Message) error {
 	result, err := r.db.Exec(`
 		INSERT INTO messeges (
-			text, from_id, to_id, chats_id, attachment_url,
+			text, from_id, chats_id, attachment_url,
 			attachment_name, attachment_type, attachment_size
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-	`, msg.Text, msg.FromID, msg.ToID, msg.ChatID, msg.AttachmentURL,
+		) VALUES (?, ?, ?, ?, ?, ?, ?)
+	`, msg.Text, msg.FromID, msg.ChatID, msg.AttachmentURL,
 		msg.AttachmentName, msg.AttachmentType, msg.AttachmentSize)
 	if err != nil {
 		return err
@@ -136,12 +140,12 @@ func (r *MessageRepo) GetMessagesByChatID(chatID int) ([]domain.Message, error) 
 	}
 
 	rows, err := r.db.Query(`
-		SELECT id, text, DATE_FORMAT(created_at, '%m-%d %H:%i') as created_at, 
-		       from_id, to_id, COALESCE(attachment_url, '') as attachment_url,
+		SELECT id, text, COALESCE(DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s'), '') as sent_at,
+		       from_id, chats_id, COALESCE(attachment_url, '') as attachment_url,
 		       COALESCE(attachment_name, '') as attachment_name,
 		       COALESCE(attachment_type, '') as attachment_type,
 		       COALESCE(attachment_size, 0) as attachment_size
-		FROM messeges WHERE chats_id = ? ORDER BY created_at ASC
+		FROM messeges WHERE chats_id = ? ORDER BY created_at ASC, id ASC
 	`, chatID)
 	if err != nil {
 		return nil, err
@@ -151,7 +155,7 @@ func (r *MessageRepo) GetMessagesByChatID(chatID int) ([]domain.Message, error) 
 	messages := make([]domain.Message, 0)
 	for rows.Next() {
 		var msg domain.Message
-		err := rows.Scan(&msg.ID, &msg.Text, &msg.CreatedAt, &msg.FromID, &msg.ToID,
+		err := rows.Scan(&msg.ID, &msg.Text, &msg.CreatedAt, &msg.FromID, &msg.ChatID,
 			&msg.AttachmentURL, &msg.AttachmentName, &msg.AttachmentType, &msg.AttachmentSize)
 		if err != nil {
 			return nil, err
@@ -168,11 +172,11 @@ func (r *MessageRepo) GetMessagesByChatID(chatID int) ([]domain.Message, error) 
 func (r *MessageRepo) GetMessageByID(msgID int) (*domain.Message, error) {
 	var msg domain.Message
 	err := r.db.QueryRow(`
-		SELECT id, text, from_id, to_id, chats_id, attachment_url,
+		SELECT id, text, from_id, chats_id, COALESCE(attachment_url, ''),
 		       COALESCE(attachment_name, ''), COALESCE(attachment_type, ''),
 		       COALESCE(attachment_size, 0)
 		FROM messeges WHERE id = ?
-	`, msgID).Scan(&msg.ID, &msg.Text, &msg.FromID, &msg.ToID, &msg.ChatID,
+	`, msgID).Scan(&msg.ID, &msg.Text, &msg.FromID, &msg.ChatID,
 		&msg.AttachmentURL, &msg.AttachmentName, &msg.AttachmentType, &msg.AttachmentSize)
 	if err != nil {
 		return nil, err

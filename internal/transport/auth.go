@@ -4,38 +4,23 @@ import (
 	"fmt"
 	"messenger_v2/internal/domain"
 	"messenger_v2/internal/service"
+	"messenger_v2/internal/transport/websocket"
 	"messenger_v2/pkg/auth"
 	"net/http"
 )
 
 type AuthHandler struct {
 	authService *service.AuthService
+	hub         *websocket.Hub
 }
 
-func NewAuthHandler(authService *service.AuthService) *AuthHandler {
+func NewAuthHandler(authService *service.AuthService, hub *websocket.Hub) *AuthHandler {
 	return &AuthHandler{
 		authService: authService,
+		hub:         hub,
 	}
 }
 
-// Login обрабатывает вход пользователя в систему.
-//
-// # API Контракт
-//
-//	Метод:       POST
-//	Маршрут:     /login
-//	Авторизация: Не требуется
-//
-// # Параметры запроса
-//
-//	Формат: application/x-www-form-urlencoded
-//	email    (string, обяз.) — email или логин пользователя
-//	password (string, обяз.) — пароль пользователя
-//
-// # Ответы
-//
-//	303 See Other    — успешный вход, установка сессионной куки и редирект на /profile
-//	401 Unauthorized — неверные учетные данные
 func (a *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		http.ServeFile(w, r, "./web/html/login.html")
@@ -52,36 +37,23 @@ func (a *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		auth.SetUserID(w, r, UserID)
+		if err := auth.SetUserID(w, r, UserID); err != nil {
+			http.Error(w, "cannot create session", http.StatusInternalServerError)
+			return
+		}
 		http.Redirect(w, r, "/profile", http.StatusSeeOther)
-
+		return
 	}
+	http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 }
 
-// Registration обрабатывает создание новой учетной записи пользователя.
-//
-// # API Контракт
-//
-//	Метод:       POST
-//	Маршрут:     /registration
-//	Авторизация: Не требуется
-//
-// # Параметры запроса
-//
-// Формат: application/x-www-form-urlencoded
-//
-//	email    (string, обяз.) — Электронная почта
-//	password (string, обяз.) — Пароль (от 6 символов)
-//	name     (string, обяз.) — Имя или ФИО (до 100 символов)
-//	sex      (string, обяз.) — Пол ("Мужской" или "Женский")
-//
-// # Ответы
-//
-//	303 See Other             — успешная регистрация, редирект на /login
-//	500 Internal Server Error — email уже занят или ошибка БД
 func (a *AuthHandler) Registration(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		http.ServeFile(w, r, "./web/html/registration.html")
+		return
+	}
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 	res := &domain.RegistrationRequest{
@@ -95,24 +67,19 @@ func (a *AuthHandler) Registration(w http.ResponseWriter, r *http.Request) {
 	err := a.authService.Registration(res)
 	if err != nil {
 		fmt.Println(err)
-		http.Error(w, "Пользователь с таким email уже существует", http.StatusInternalServerError)
+		http.Error(w, "Проверьте данные регистрации. Возможно, email уже занят.", http.StatusBadRequest)
 		return
 	}
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 
-// Logout завершает текущую сессию пользователя и очищает авторизационные куки.
-//
-// # API Контракт
-//
-//	Метод:       GET
-//	Маршрут:     /exit
-//	Авторизация: Требуется (сессионная кука)
-//
-// # Ответы
-//
-//	200 OK — сессия успешно завершена
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
-	auth.ClearSessions(w, r)
-	w.WriteHeader(http.StatusOK)
+	if userID, ok := auth.GetUserId(r); ok {
+		h.hub.CloseUser(userID)
+	}
+	if err := auth.ClearSessions(w, r); err != nil {
+		http.Error(w, "cannot clear session", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }

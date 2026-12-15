@@ -327,7 +327,7 @@ func (h *MessageHandler) SendMessageWithFile(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	const uploadsDir = "./web/static/uploads/files"
+	uploadsDir := uploadDir("files")
 	if err := os.MkdirAll(uploadsDir, 0755); err != nil {
 		log.Println("Upload directory error:", err)
 		http.Error(w, "Failed to save file", http.StatusInternalServerError)

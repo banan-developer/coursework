@@ -4,6 +4,8 @@ import (
 	"errors"
 	"messenger_v2/internal/domain"
 	"messenger_v2/internal/repository"
+	"strings"
+	"unicode/utf8"
 )
 
 type UserService struct {
@@ -22,14 +24,15 @@ func (s *UserService) GetProfile(userID int) (*domain.User, error) {
 }
 
 func (s *UserService) UpdateUser(user *domain.User) error {
+	user.Name = strings.TrimSpace(user.Name)
 	if user.ID <= 0 {
 		return errors.New("invalid user id")
 	}
 	if user.Name == "" {
 		return errors.New("invalid user name")
 	}
-	if len(user.Name) > 100 {
-		return errors.New("ivalid len of name")
+	if utf8.RuneCountInString(user.Name) > 120 || utf8.RuneCountInString(user.About) > 255 || utf8.RuneCountInString(user.Group) > 45 {
+		return errors.New("проверьте длину имени, описания и группы")
 	}
 
 	return s.repo.UpdateUser(user)

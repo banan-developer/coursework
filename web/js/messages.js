@@ -32,7 +32,7 @@ const MessagesApp = {
                 : `/chat?id=${chat.user_id}`
         },
         exitFromAccount() {
-            window.location.href = "/login"
+            window.location.href = "/exit"
         },
         async GetListChatsWithLastMessage(){
             try{

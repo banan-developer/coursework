@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1150" viewBox="0 0 1800 1150">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#697da4" stroke-width="1.4"/></marker></defs>
+<rect width="1800" height="1150" fill="#f7f9fd"/>
+<style>text{font-family:Arial,sans-serif;fill:#263b60}.edge{fill:none;stroke:#697da4;stroke-width:2;marker-end:url(#arrow)}.label{font-size:13px;fill:#5b6e90}.attr{font-size:14px}.code{font-family:Consolas,monospace;font-size:12px;fill:#687b9c}</style>
+<text x="50" y="40" font-size="25" font-weight="700">Логическая атрибутивная модель · Мессенджер</text>
+<text x="50" y="67" font-size="14" fill="#687b9c">Семь сущностей ЛР №4 с уточнениями для работающего приложения ЛР №5</text>
+<path class="edge" d="M680 170 H490"/><rect x="506" y="143" width="109.5" height="21" rx="4" fill="#f7f9fd"/><text class="label" x="512" y="158">инициатор 1:N</text>
+<path class="edge" d="M680 235 H490"/><rect x="506" y="208" width="94.5" height="21" rx="4" fill="#f7f9fd"/><text class="label" x="512" y="223">адресат 1:N</text>
+<path class="edge" d="M1120 160 H1310"/><rect x="1144" y="132" width="102" height="21" rx="4" fill="#f7f9fd"/><text class="label" x="1150" y="147">владелец 1:N</text>
+<path class="edge" d="M900 444 V520"/><rect x="909" y="470" width="132" height="21" rx="4" fill="#f7f9fd"/><text class="label" x="915" y="485">пользователь 1:N</text>
+<path class="edge" d="M1450 332 V460 H1070 V520"/><rect x="1154" y="432" width="64.5" height="21" rx="4" fill="#f7f9fd"/><text class="label" x="1160" y="447">чат 1:N</text>
+<path class="edge" d="M1120 360 H1190 V640 H1310"/><rect x="1194" y="612" width="79.5" height="21" rx="4" fill="#f7f9fd"/><text class="label" x="1200" y="627">автор 1:N</text>
+<path class="edge" d="M1570 332 V510"/><rect x="1579" y="415" width="102" height="21" rx="4" fill="#f7f9fd"/><text class="label" x="1585" y="430">содержит 1:N</text>
+<path class="edge" d="M680 330 H565 V680 H490"/><rect x="504" y="490" width="79.5" height="21" rx="4" fill="#f7f9fd"/><text class="label" x="510" y="505">автор 1:N</text>
+<path class="edge" d="M490 770 H585 V940 H680"/><rect x="514" y="910" width="102" height="21" rx="4" fill="#f7f9fd"/><text class="label" x="520" y="925">стена 1:0..N</text>
+<path class="edge" d="M1310 790 H1210 V970 H1120"/><rect x="1144" y="939" width="132" height="21" rx="4" fill="#f7f9fd"/><text class="label" x="1150" y="954">сообщение 1:0..N</text>
+<path class="edge" d="M80 276 H24 V1020 H680"/><rect x="59" y="990" width="162" height="21" rx="4" fill="#f7f9fd"/><text class="label" x="65" y="1005">запись дружбы 1:0..N</text>
+<g><rect x="680" y="100" width="440" height="344" rx="12" fill="white" stroke="#c7d3e9" stroke-width="1.5"/>
+  <path d="M692 100 H1108 Q1120 100 1120 112 V154 H680 V112 Q680 100 692 100" fill="#e8eef9"/>
+  <text x="698" y="123" font-size="16" font-weight="700">Пользователи</text><text class="code" x="698" y="143">users</text>
+<text class="attr" x="696" y="177" font-weight="700">Код пользователя</text><text class="code" x="925" y="177">id [PK]</text>
+<text class="attr" x="696" y="205">Логин</text><text class="code" x="925" y="205">login [UK]</text>
+<text class="attr" x="696" y="233">Хеш пароля</text><text class="code" x="925" y="233">password</text>
+<text class="attr" x="696" y="261">Имя</text><text class="code" x="925" y="261">name</text>
+<text class="attr" x="696" y="289">Описание</text><text class="code" x="925" y="289">about</text>
+<text class="attr" x="696" y="317">Пол</text><text class="code" x="925" y="317">sex</text>
+<text class="attr" x="696" y="345">Учебный статус</text><text class="code" x="925" y="345">role</text>
+<text class="attr" x="696" y="373">Учебная группа</text><text class="code" x="925" y="373">group_name</text>
+<text class="attr" x="696" y="401">Аватар *</text><text class="code" x="925" y="401">avatar_url</text>
+<text class="attr" x="696" y="429">Права user / admin *</text><text class="code" x="925" y="429">access_role</text>
+</g>
+<g><rect x="50" y="100" width="440" height="176" rx="12" fill="white" stroke="#c7d3e9" stroke-width="1.5"/>
+  <path d="M62 100 H478 Q490 100 490 112 V154 H50 V112 Q50 100 62 100" fill="#e8eef9"/>
+  <text x="68" y="123" font-size="16" font-weight="700">Дружба и заявки</text><text class="code" x="68" y="143">friends</text>
+<text class="attr" x="66" y="177" font-weight="700">Код записи дружбы</text><text class="code" x="295" y="177">friend_id [PK]</text>
+<text class="attr" x="66" y="205">Инициатор</text><text class="code" x="295" y="205">users_id [FK]</text>
+<text class="attr" x="66" y="233">Статус</text><text class="code" x="295" y="233">status</text>
+<text class="attr" x="66" y="261">Адресат</text><text class="code" x="295" y="261">friend_user_id [FK]</text>
+</g>
+<g><rect x="1310" y="100" width="440" height="232" rx="12" fill="white" stroke="#c7d3e9" stroke-width="1.5"/>
+  <path d="M1322 100 H1738 Q1750 100 1750 112 V154 H1310 V112 Q1310 100 1322 100" fill="#e8eef9"/>
+  <text x="1328" y="123" font-size="16" font-weight="700">Чаты</text><text class="code" x="1328" y="143">chats</text>
+<text class="attr" x="1326" y="177" font-weight="700">Код чата</text><text class="code" x="1555" y="177">id [PK]</text>
+<text class="attr" x="1326" y="205">Название</text><text class="code" x="1555" y="205">title</text>
+<text class="attr" x="1326" y="233">Групповой чат</text><text class="code" x="1555" y="233">is_group</text>
+<text class="attr" x="1326" y="261">Дата создания</text><text class="code" x="1555" y="261">created_at</text>
+<text class="attr" x="1326" y="289">Аватар *</text><text class="code" x="1555" y="289">avatar_url</text>
+<text class="attr" x="1326" y="317">Владелец *</text><text class="code" x="1555" y="317">created_by [FK]</text>
+</g>
+<g><rect x="680" y="520" width="440" height="120" rx="12" fill="white" stroke="#c7d3e9" stroke-width="1.5"/>
+  <path d="M692 520 H1108 Q1120 520 1120 532 V574 H680 V532 Q680 520 692 520" fill="#e8eef9"/>
+  <text x="698" y="543" font-size="16" font-weight="700">Участие в чатах</text><text class="code" x="698" y="563">users_has_chats</text>
+<text class="attr" x="696" y="597" font-weight="700">Участник</text><text class="code" x="925" y="597">users_id [PK,FK]</text>
+<text class="attr" x="696" y="625" font-weight="700">Чат</text><text class="code" x="925" y="625">chats_id [PK,FK]</text>
+</g>
+<g><rect x="50" y="580" width="440" height="232" rx="12" fill="white" stroke="#c7d3e9" stroke-width="1.5"/>
+  <path d="M62 580 H478 Q490 580 490 592 V634 H50 V592 Q50 580 62 580" fill="#e8eef9"/>
+  <text x="68" y="603" font-size="16" font-weight="700">Записи стены</text><text class="code" x="68" y="623">wall</text>
+<text class="attr" x="66" y="657" font-weight="700">Код записи</text><text class="code" x="295" y="657">idwall [PK]</text>
+<text class="attr" x="66" y="685">Заголовок</text><text class="code" x="295" y="685">title</text>
+<text class="attr" x="66" y="713">Текст</text><text class="code" x="295" y="713">text</text>
+<text class="attr" x="66" y="741">Автор</text><text class="code" x="295" y="741">users_id [FK]</text>
+<text class="attr" x="66" y="769">Изображение</text><text class="code" x="295" y="769">img_scr</text>
+<text class="attr" x="66" y="797">Дата создания</text><text class="code" x="295" y="797">created_at</text>
+</g>
+<g><rect x="1310" y="510" width="440" height="316" rx="12" fill="white" stroke="#c7d3e9" stroke-width="1.5"/>
+  <path d="M1322 510 H1738 Q1750 510 1750 522 V564 H1310 V522 Q1310 510 1322 510" fill="#e8eef9"/>
+  <text x="1328" y="533" font-size="16" font-weight="700">Сообщения</text><text class="code" x="1328" y="553">messeges</text>
+<text class="attr" x="1326" y="587" font-weight="700">Код сообщения</text><text class="code" x="1555" y="587">id [PK]</text>
+<text class="attr" x="1326" y="615">Текст</text><text class="code" x="1555" y="615">text</text>
+<text class="attr" x="1326" y="643">Дата создания</text><text class="code" x="1555" y="643">created_at</text>
+<text class="attr" x="1326" y="671">Автор</text><text class="code" x="1555" y="671">from_id [FK]</text>
+<text class="attr" x="1326" y="699">Чат</text><text class="code" x="1555" y="699">chats_id [FK]</text>
+<text class="attr" x="1326" y="727">Вложение</text><text class="code" x="1555" y="727">attachment_url</text>
+<text class="attr" x="1326" y="755">Имя файла *</text><text class="code" x="1555" y="755">attachment_name</text>
+<text class="attr" x="1326" y="783">Тип файла *</text><text class="code" x="1555" y="783">attachment_type</text>
+<text class="attr" x="1326" y="811">Размер файла *</text><text class="code" x="1555" y="811">attachment_size</text>
+</g>
+<g><rect x="680" y="875" width="440" height="148" rx="12" fill="white" stroke="#c7d3e9" stroke-width="1.5"/>
+  <path d="M692 875 H1108 Q1120 875 1120 887 V929 H680 V887 Q680 875 692 875" fill="#e8eef9"/>
+  <text x="698" y="898" font-size="16" font-weight="700">Связь учебной декомпозиции ADE</text><text class="code" x="698" y="918">interactions</text>
+<text class="attr" x="696" y="952" font-weight="700">Сообщение A</text><text class="code" x="925" y="952">message_id [PK,FK]</text>
+<text class="attr" x="696" y="980" font-weight="700">Запись стены D</text><text class="code" x="925" y="980">wall_id [PK,FK]</text>
+<text class="attr" x="696" y="1008" font-weight="700">Запись дружбы E</text><text class="code" x="925" y="1008">friend_id [PK,FK]</text>
+</g>
+<text x="50" y="1080" font-size="14">PK — первичный ключ · FK — внешний ключ · UK — уникальный ключ · * — дополнительный атрибут для ЛР №5</text>
+<text x="50" y="1105" font-size="14">Дружба: уникальна пара (инициатор, адресат); дружба с собой запрещена. Принятая дружба представлена двумя направленными строками.</text>
+<text x="50" y="1130" font-size="14">interactions сохраняет исходные тройки ADE. Удаление их объекта удаляет связь; остальные объекты не удаляются.</text></svg>

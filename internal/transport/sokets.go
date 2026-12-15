@@ -6,6 +6,7 @@ import (
 	"messenger_v2/internal/domain"
 	"messenger_v2/internal/service"
 	"messenger_v2/internal/transport/websocket"
+	"messenger_v2/pkg/auth"
 	"net/http"
 	"strconv"
 	"time"
@@ -27,30 +28,27 @@ func NewWebSocketHandler(msgService *service.MessageService, hub *websocket.Hub)
 //
 // # API Контракт
 //
-//  Метод:       GET
-//  Маршрут:     /ws
-//  Авторизация: В текущей реализации не используется; доступ определяется query-параметрами
+//	Метод:       GET
+//	Маршрут:     /ws
+//	Авторизация: Сессия и участие пользователя в чате
 //
 // # Параметры запроса
 //
-//  chat_id  (int, обяз. если передается chat_id) — id существующего чата
-//  id       (int, обяз. если передается id)      — id друга для открытия личного чата
-//  user_id  (int, обяз.) — id текущего пользователя
+//	chat_id  (int, обяз. если передается chat_id) — id существующего чата
+//	id       (int, обяз. если передается id)      — id друга для открытия личного чата
 func (h *WebSocketHandler) HandleWS(w http.ResponseWriter, r *http.Request) {
+	userID, ok := auth.GetUserId(r)
+	if !ok {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
 	if chatID, err := strconv.Atoi(r.URL.Query().Get("chat_id")); err == nil && chatID > 0 {
-		userID, _ := strconv.Atoi(r.URL.Query().Get("user_id"))
-		h.hub.HandleWebSocket(w, r, userID, chatID, func(data []byte) { h.ProcessMessage(userID, chatID, data) })
+		h.connect(w, r, userID, chatID)
 		return
 	}
 	friendID, err := strconv.Atoi(r.URL.Query().Get("id"))
 	if err != nil || friendID <= 0 {
 		http.Error(w, "Invalid friend id", http.StatusBadRequest)
-		return
-	}
-
-	userID, err := strconv.Atoi(r.URL.Query().Get("user_id"))
-	if err != nil || userID <= 0 {
-		http.Error(w, "Invalid user id", http.StatusBadRequest)
 		return
 	}
 
@@ -67,7 +65,19 @@ func (h *WebSocketHandler) HandleWS(w http.ResponseWriter, r *http.Request) {
 	log.Printf("WebSocket connected: user=%d, friend=%d, chat=%d", userID, friendID, chatID)
 
 	// Обрабатываем WebSocket
-	h.hub.HandleWebSocket(w, r, userID, chatID, func(data []byte) {
+	h.connect(w, r, userID, chatID)
+}
+
+func (h *WebSocketHandler) connect(w http.ResponseWriter, r *http.Request, userID, chatID int) {
+	allowed := func() bool {
+		ok, err := h.msgService.IsChatParticipant(chatID, userID)
+		return err == nil && ok
+	}
+	if !allowed() {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+	h.hub.HandleWebSocket(w, r, userID, chatID, allowed, func(data []byte) {
 		h.ProcessMessage(userID, chatID, data)
 	})
 }
@@ -127,7 +137,6 @@ func (h *WebSocketHandler) ProcessMessage(userID, chatID int, data []byte) {
 			"id":         msg.ID,
 			"text":       msg.Text,
 			"from_id":    msg.FromID,
-			"to_id":      msg.ToID,
 			"chat_id":    msg.ChatID,
 			"created_at": time.Now().Format("2006-01-02 15:04:05"),
 		},
@@ -218,7 +227,6 @@ func (h *WebSocketHandler) ProcessFileMessage(userID, chatID int, data []byte) {
 			"id":             msg.ID,
 			"text":           msg.Text,
 			"from_id":        msg.FromID,
-			"to_id":          msg.ToID,
 			"chat_id":        msg.ChatID,
 			"attachment_url": msg.AttachmentURL,
 			"created_at":     time.Now().Format("2006-01-02 15:04:05"),

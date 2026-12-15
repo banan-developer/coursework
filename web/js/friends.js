@@ -73,7 +73,7 @@ const FriendsApp = {
 			if (res.ok) { this.toggleMenu(null); await this.loadFriend() }
 		},
         exitFromAccount() {
-            window.location.href = "/login"
+            window.location.href = "/exit"
         },
         async GetFrienedRequest(){
             try{

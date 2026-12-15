@@ -7,3 +7,9 @@ info.log
 .vscode
 __pycache__
 **/.DS_Store
+.env
+.env.*
+.cache
+*.exe
+web/static/uploads
+desktop

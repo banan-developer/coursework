@@ -1,0 +1,59 @@
+name: messenger-lab5
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${LAB_MYSQL_ROOT_PASSWORD:?Set LAB_MYSQL_ROOT_PASSWORD in .env.lab}
+      MYSQL_DATABASE: messanger_lab4_part2
+      MYSQL_USER: messenger_lab
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.lab}
+      TZ: Europe/Moscow
+    ports:
+      - "127.0.0.1:${LAB_DB_PORT:-3308}:3306"
+    volumes:
+      - lab-mysql-data:/var/lib/mysql
+      - ./db/lab4/01_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LAB_HTTP_PORT:-8025}:8020"
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: messanger_lab4_part2
+      DB_USER: messenger_lab
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.lab}
+      SESSION_KEY: ${SESSION_KEY:?Set SESSION_KEY in .env.lab}
+      TZ: Europe/Moscow
+    volumes:
+      - lab-uploads:/app/web/static/uploads
+
+  seed:
+    build: .
+    profiles: ["tools"]
+    entrypoint: ["/app/seed"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: messanger_lab4_part2
+      DB_USER: messenger_lab
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.lab}
+      LAB_ADMIN_PASSWORD: ${LAB_ADMIN_PASSWORD:-}
+      LAB_USER_PASSWORD: ${LAB_USER_PASSWORD:-}
+
+volumes:
+  lab-mysql-data:
+  lab-uploads:

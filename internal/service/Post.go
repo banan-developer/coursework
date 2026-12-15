@@ -5,6 +5,7 @@ import (
 	"log"
 	"messenger_v2/internal/domain"
 	"messenger_v2/internal/repository"
+	"unicode/utf8"
 )
 
 type PostService struct {
@@ -18,8 +19,8 @@ func NewWallService(repo *repository.WallRepo) *PostService {
 }
 
 func (r *PostService) CreatePost(res *domain.CreateWallRequest, UserID int) ([]domain.WallPost, error) {
-	if len(res.Title) <= 0 {
-		return nil, errors.New("Название поста не может быть пустым")
+	if len(res.Title) <= 0 || utf8.RuneCountInString(res.Title) > 45 {
+		return nil, errors.New("название поста должно содержать от 1 до 45 символов")
 	}
 	if len(res.Text) <= 0 {
 		return nil, errors.New("Пост не может быть пустым")
@@ -51,16 +52,16 @@ func (r *PostService) DeletePost(PostID, UserID int) error {
 	return r.repo.DeletePost(PostID, UserID)
 }
 
-func (r *PostService) EditPostByID(res *domain.CreateWallRequest, PostID int) error {
+func (r *PostService) EditPostByID(res *domain.CreateWallRequest, PostID, userID int) error {
 	if PostID <= 0 {
 		return errors.New("Пост не может быть отрицательным")
 	}
 	if res.Text == "" {
 		return errors.New("Текст пост не может быть пустым")
 	}
-	if res.Title == "" {
-		return errors.New("Заголовок поста не может быть пустым")
+	if res.Title == "" || utf8.RuneCountInString(res.Title) > 45 {
+		return errors.New("название поста должно содержать от 1 до 45 символов")
 	}
-	return r.repo.EditPostById(res, PostID)
+	return r.repo.EditPostById(res, PostID, userID)
 
 }

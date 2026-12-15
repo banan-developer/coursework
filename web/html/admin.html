@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Администрирование — Мессенджер</title>
+  <link rel="stylesheet" href="/static/vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="/static/vendor/bulma.min.css">
+  <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="/static/css/profile.css">
+  <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>
+<div id="admin-app" class="app-shell" v-cloak>
+  <div class="sidebar-backdrop" :class="{'is-visible':mobileMenuOpen}" @click="mobileMenuOpen=false"></div>
+  <aside class="sidebar" :class="{'is-open':mobileMenuOpen}">
+    <div class="sidebar-logo">
+      <img src="/static/icons/guap.svg" width="36" height="36" alt="">
+      <span class="logo-text">ГУАП</span>
+      <button class="icon-btn sidebar-close" @click="mobileMenuOpen=false" title="Закрыть меню"><i class="fas fa-xmark"></i></button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="/profile" class="nav-item"><i class="fas fa-user"></i><span>Мой профиль</span></a>
+      <a href="/messages" class="nav-item"><i class="far fa-comment-dots"></i><span>Сообщения</span></a>
+      <a href="/friends" class="nav-item"><i class="fas fa-user-friends"></i><span>Друзья</span></a>
+      <a href="/admin" class="nav-item is-active" aria-current="page"><i class="fas fa-shield-halved"></i><span>Администрирование</span></a>
+    </nav>
+    <div class="sidebar-footer"><a href="/exit" class="nav-item logout"><i class="fas fa-right-from-bracket"></i><span>Выйти</span></a></div>
+  </aside>
+  <div class="main-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn burger-btn" title="Открыть меню" @click="mobileMenuOpen=true"><i class="fas fa-bars"></i></button>
+        <h1 class="topbar-title">Администрирование</h1>
+      </div>
+      <span class="access-badge">{{ currentUser.name }} · Администратор</span>
+    </header>
+    <div class="accent-strip"></div>
+    <main class="admin-main">
+      <div v-if="error" class="admin-notice is-error" role="alert">{{ error }}</div>
+      <div v-if="notice" class="admin-notice" role="status">{{ notice }}</div>
+
+      <section class="card report-section" aria-labelledby="report-heading">
+        <div class="admin-heading">
+          <div><h2 id="report-heading">Статистика и отчёт</h2><p class="admin-muted">Активность пользователей и созданные чаты за выбранный период</p></div>
+          <div class="report-actions">
+            <a class="btn btn-ghost" :href="exportUrl" download="messenger-activity.csv" :class="{'is-disabled':reportLoading}"><i class="fas fa-download"></i> Скачать CSV</a>
+            <button class="btn btn-ghost" @click="printReport" :disabled="reportLoading"><i class="fas fa-print"></i> Печать</button>
+          </div>
+        </div>
+        <form class="admin-filters date-filters" @submit.prevent="loadReport()">
+          <label>С даты<input class="input" type="date" v-model="period.from" :max="period.to || undefined"></label>
+          <label>По дату включительно<input class="input" type="date" v-model="period.to" :min="period.from || undefined"></label>
+          <button class="btn btn-primary" :disabled="reportLoading">{{ reportLoading ? 'Загрузка…' : 'Сформировать' }}</button>
+          <button class="btn btn-ghost" type="button" @click="resetPeriod" :disabled="reportLoading">За всё время</button>
+        </form>
+        <p class="report-period">Период отчёта: {{ periodLabel }}</p>
+        <div class="stats-grid" :aria-busy="reportLoading">
+          <div class="stat-card"><span>Пользователей сейчас</span><strong>{{ report.totals.users }}</strong></div>
+          <div class="stat-card"><span>Сообщений за период</span><strong>{{ report.totals.messages }}</strong></div>
+          <div class="stat-card"><span>Записей стены за период</span><strong>{{ report.totals.posts }}</strong></div>
+          <div class="stat-card"><span>Создано личных чатов</span><strong>{{ report.totals.personal_chats }}</strong></div>
+          <div class="stat-card"><span>Создано групповых чатов</span><strong>{{ report.totals.group_chats }}</strong></div>
+        </div>
+        <h3 class="admin-subheading">Активность пользователей</h3>
+        <div class="admin-table-wrap">
+          <table class="admin-table activity-table">
+            <thead><tr><th>Пользователь</th><th>Группа</th><th class="numeric">Сообщения</th><th class="numeric">Записи стены</th><th class="numeric">Всего</th></tr></thead>
+            <tbody>
+              <tr v-for="row in report.activity" :key="row.id"><td><strong>{{ row.name }}</strong><small>{{ row.login }}</small></td><td>{{ row.group || '—' }}</td><td class="numeric">{{ row.messages }}</td><td class="numeric">{{ row.posts }}</td><td class="numeric"><strong>{{ row.messages + row.posts }}</strong></td></tr>
+              <tr v-if="!report.activity.length"><td colspan="5" class="empty-state">Данных пока нет</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card moderation-section" aria-labelledby="moderation-heading">
+        <div class="admin-heading"><div><h2 id="moderation-heading">Пользователи и материалы</h2><p class="admin-muted">Управление аккаунтами и модерация публикаций</p></div></div>
+        <div class="admin-tabs" role="tablist" aria-label="Разделы модерации">
+          <button v-for="item in tabs" :key="item.key" :class="{'is-active':tab===item.key}" role="tab" :aria-selected="tab===item.key" @click="selectTab(item.key)">{{ item.label }}</button>
+        </div>
+        <form class="admin-filters" @submit.prevent="loadRows">
+          <label class="search-filter">Поиск<input class="input" type="search" maxlength="120" v-model="search" :placeholder="tab==='users' ? 'Имя, логин или группа' : 'Автор или текст публикации'"></label>
+          <label v-if="tab==='users'">Права<select class="input" v-model="roleFilter"><option value="">Все</option><option value="user">Пользователи</option><option value="admin">Администраторы</option></select></label>
+          <button class="btn btn-primary" :disabled="loading">{{ loading ? 'Загрузка…' : 'Найти' }}</button>
+          <button class="btn btn-ghost" type="button" @click="resetSearch" :disabled="loading">Сбросить</button>
+        </form>
+        <p class="admin-muted result-count">{{ tab==='users' ? 'Найдено пользователей: ' : 'Последние записи, не более 100: ' }}{{ rows.length }}</p>
+        <div class="admin-table-wrap" :aria-busy="loading">
+          <table v-if="tab==='users'" class="admin-table" id="admin-users">
+            <thead><tr><th>ID</th><th>Пользователь</th><th>Группа и статус</th><th>Права</th><th class="numeric">Сообщения / стена</th><th>Действие</th></tr></thead>
+            <tbody>
+              <tr v-for="row in rows" :key="row.id"><td>{{ row.id }}</td><td><a :href="row.id===currentUser.id ? '/profile' : '/friend?id='+row.id">{{ row.name }}</a><small>{{ row.login }}</small></td><td>{{ row.group || '—' }}<small>{{ row.role || '—' }}</small></td><td><span class="role-pill" :class="{'is-admin':row.access_role==='admin'}">{{ row.access_role==='admin' ? 'Администратор' : 'Пользователь' }}</span></td><td class="numeric">{{ row.messages }} / {{ row.posts }}</td><td><button v-if="row.access_role!=='admin'" class="delete-button" :disabled="deleting!==null" @click="remove(row)" :aria-label="'Удалить пользователя '+row.name">Удалить</button><span v-else class="admin-muted">Защищён</span></td></tr>
+              <tr v-if="!rows.length && !loading"><td colspan="6" class="empty-state">Пользователи не найдены</td></tr>
+            </tbody>
+          </table>
+          <table v-else class="admin-table" id="admin-materials">
+            <thead><tr><th>ID</th><th>Автор</th><th>{{ tab==='posts' ? 'Запись стены' : 'Сообщение' }}</th><th>Дата</th><th>Действие</th></tr></thead>
+            <tbody>
+              <tr v-for="row in rows" :key="row.id"><td>{{ row.id }}</td><td>{{ row.author }}</td><td class="material-text"><strong>{{ tab==='posts' ? row.title : row.chat_title + ' · №' + row.chat_id }}</strong><p>{{ row.text || 'Сообщение с вложением' }}</p><small v-if="row.attachment_name"><i class="fas fa-paperclip"></i> {{ row.attachment_name }}</small></td><td class="date-cell">{{ row.created_at || '—' }}</td><td><button class="delete-button" :disabled="deleting!==null" @click="remove(row)">Удалить</button></td></tr>
+              <tr v-if="!rows.length && !loading"><td colspan="5" class="empty-state">Публикации не найдены</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<script src="/static/vendor/vue.global.prod.min.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>

@@ -268,7 +268,8 @@ func (f *FriendHandler) AcceptComingRequset(w http.ResponseWriter, r *http.Reque
 	}
 	err = f.service.AcceptComingRequset(FriendID, UserID)
 	if err != nil {
-		http.Error(w, "Ошибка при обнавлении данных", http.StatusInternalServerError)
+		http.Error(w, "Входящая заявка не найдена или уже обработана", http.StatusConflict)
+		return
 	}
 
 }

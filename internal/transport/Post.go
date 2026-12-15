@@ -1,7 +1,9 @@
 package transport
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -10,6 +12,7 @@ import (
 	"messenger_v2/pkg/auth"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"time"
 )
@@ -128,9 +131,14 @@ func (p *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 
 	file, handler, err := r.FormFile("img")
 	if err == nil {
-		filename := fmt.Sprintf("%d_%s", time.Now().Unix(), handler.Filename)
+		defer file.Close()
+		filename := fmt.Sprintf("%d%s", time.Now().UnixNano(), filepath.Ext(handler.Filename))
 
-		path := "./web/static/uploads/posts/" + filename
+		if err := os.MkdirAll(uploadDir("posts"), 0755); err != nil {
+			http.Error(w, "Ошибка сохранения", http.StatusInternalServerError)
+			return
+		}
+		path := filepath.Join(uploadDir("posts"), filename)
 
 		dst, err := os.Create(path)
 		if err != nil {
@@ -186,7 +194,15 @@ func (p *PostHandler) DeletePost(w http.ResponseWriter, r *http.Request) {
 	}
 	UserID, _ := auth.GetUserId(r)
 
-	p.service.DeletePost(PostID, UserID)
+	if err := p.service.DeletePost(PostID, UserID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			http.Error(w, "Post not found or forbidden", http.StatusForbidden)
+		} else {
+			http.Error(w, "Failed to delete post", http.StatusInternalServerError)
+		}
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // EditPost обновляет существующий пост текущего пользователя.
@@ -206,9 +222,11 @@ func (p *PostHandler) DeletePost(w http.ResponseWriter, r *http.Request) {
 //	Content-Type: application/json
 //	Тело: JSON-объект с полями title и text
 func (p *PostHandler) EditPost(w http.ResponseWriter, r *http.Request) {
-	var Post *domain.CreateWallRequest
-
-	err := json.NewDecoder(r.Body).Decode(&Post)
+	var Post domain.CreateWallRequest
+	if err := json.NewDecoder(r.Body).Decode(&Post); err != nil {
+		http.Error(w, "Invalid post data", http.StatusBadRequest)
+		return
+	}
 	idSTR := r.URL.Query().Get("id")
 
 	PostID, err := strconv.Atoi(idSTR)
@@ -216,8 +234,15 @@ func (p *PostHandler) EditPost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid note id", http.StatusBadRequest)
 		return
 	}
-	err = p.service.EditPostByID(Post, PostID)
+	userID, _ := auth.GetUserId(r)
+	err = p.service.EditPostByID(&Post, PostID, userID)
 	if err != nil {
-		log.Println("Ошибка при вызове сервиса EditPost")
+		if errors.Is(err, sql.ErrNoRows) {
+			http.Error(w, "Post not found or forbidden", http.StatusForbidden)
+		} else {
+			http.Error(w, "Invalid post data", http.StatusBadRequest)
+		}
+		return
 	}
+	w.WriteHeader(http.StatusNoContent)
 }

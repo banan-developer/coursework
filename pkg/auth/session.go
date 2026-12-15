@@ -1,54 +1,50 @@
 package auth
 
 import (
-	"encoding/gob"
+	"fmt"
 	"net/http"
+	"os"
 
 	"github.com/gorilla/sessions"
 )
 
-// создание сессии
-var Store = sessions.NewCookieStore([]byte("very-secret-super-long-key-1234567890"))
-
-func InitStore() {
-	gob.Register(int(0))
-	Store.Options = &sessions.Options{
-		Path:     "/",
-		MaxAge:   60 * 60 * 24,
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-		Secure:   false,
-	}
-}
+var Store *sessions.CookieStore
 
 const sessionName = "notes-session"
 const userIDKey = "user_id"
 
-// кидаем айди пользователя в куки
-func SetUserID(w http.ResponseWriter, r *http.Request, userID int) error {
-	sessions, _ := Store.Get(r, sessionName)
-	sessions.Values[userIDKey] = userID
-	return sessions.Save(r, w)
-
+func InitStore() error {
+	key := os.Getenv("SESSION_KEY")
+	if len(key) < 32 {
+		return fmt.Errorf("SESSION_KEY must contain at least 32 characters")
+	}
+	Store = sessions.NewCookieStore([]byte(key))
+	Store.Options = &sessions.Options{
+		Path: "/", MaxAge: 60 * 60 * 24,
+		HttpOnly: true, SameSite: http.SameSiteLaxMode,
+		Secure: os.Getenv("SESSION_SECURE") == "true",
+	}
+	return nil
 }
 
-// получем айди
+func SetUserID(w http.ResponseWriter, r *http.Request, userID int) error {
+	session, _ := Store.Get(r, sessionName)
+	session.Values[userIDKey] = userID
+	return session.Save(r, w)
+}
+
 func GetUserId(r *http.Request) (int, bool) {
-	sessions, err := Store.Get(r, sessionName)
+	session, err := Store.Get(r, sessionName)
 	if err != nil {
 		return 0, false
 	}
-	id, ok := sessions.Values[userIDKey].(int)
-	return id, ok
+	id, ok := session.Values[userIDKey].(int)
+	return id, ok && id > 0
 }
 
-// выход из сессии
 func ClearSessions(w http.ResponseWriter, r *http.Request) error {
-	session, err := Store.Get(r, sessionName)
-	if err != nil {
-		return err
-	}
+	session, _ := Store.Get(r, sessionName)
+	session.Values = make(map[interface{}]interface{})
 	session.Options.MaxAge = -1
-
-	return sessions.Save(r, w)
+	return session.Save(r, w)
 }
