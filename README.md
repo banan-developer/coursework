@@ -45,12 +45,3 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Stop-Lab.ps1
 powershell -ExecutionPolicy Bypass -File .\scripts\Test-Lab.ps1
 ```
 
-Проверки используют новую отдельную тестовую БД, не данные приложения.
-
-- [Подробности реализации и подключения](readme/Lab5.md)
-- [Контрольный пример под двумя ролями](readme/Demo.md)
-- [Логическая атрибутивная модель](db/lab4/logical-model.svg), [исходник Mermaid](db/lab4/logical-model.mmd)
-- [Учебная схема](db/lab4/01_schema.sql) и [вымышленные исходные данные](db/lab4/02_demo.sql)
-- [Electron и сборка `.exe`](desktop/README.md)
-
-Отчёт №5 оформляется после демонстрации. Выбор Go/Electron нужно согласовать с преподавателем.
